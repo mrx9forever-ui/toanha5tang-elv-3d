@@ -754,6 +754,28 @@
           ↺ Bỏ lọc Trace
         </button>
 
+        <div class="sec-title">Tuyến truyền dẫn (Backbone & Pathway · 5 tuyến)</div>
+        <button class="trace-btn" data-route="trays">
+          🛣️ Máng cáp treo trần (41 đoạn · 5 tầng)
+          <span class="t-sub">Cable Tray pl · Xương sống đi dây trục ngang trên trần</span>
+        </button>
+        <button class="trace-btn" data-route="lan">
+          🟡 Tuyến quang OM3 Riser (100 m · Hình sao)
+          <span class="t-sub">5 tuyến OM3 LC-LC (1000BASE-SX) từ 5 tủ Rack → Core F3</span>
+        </button>
+        <button class="trace-btn" data-route="pwr">
+          🟠 Tuyến nguồn UPS 3×2.5mm² (70 m · N+1)
+          <span class="t-sub">2× UPS 3kVA + ATS 16A (F3) → trục đứng cấp 5 tủ Rack</span>
+        </button>
+        <button class="trace-btn" data-route="cctv">
+          🔵 Tuyến nhánh Cat6 S/FTP (1.385,5 m · PoE)
+          <span class="t-sub">Cáp xoắn đôi Cyan nối 83 Camera & 14 IP Phone về tủ tầng</span>
+        </button>
+        <button class="trace-btn" data-route="coax">
+          🟢 Tuyến đồng trục RG6/U Thang máy (85,5 m)
+          <span class="t-sub">2 giếng thang máy (1800kg & Service) + 4 cặp EOC DECA-200</span>
+        </button>
+
         <div class="sec-title">Danh sách Nút & Trung tâm (<span id="dev-count">0</span>)</div>
         <div id="topo-list"></div>
       </div>
@@ -1685,7 +1707,28 @@ const VECTOR_2D = {"blocks":{"NVR608-64_128-4KS2":[[1.081,9.282,1.081,8.18],[1.3
     const cleanPts = pts.filter((p, i) => i === 0 || p.distanceTo(pts[i - 1]) > 0.05);
     if (cleanPts.length >= 2) {
       const curve = new THREE.CatmullRomCurve3(cleanPts, false, 'catmullrom', 0.05);
-      traceGroup.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 36, 0.09, 8, false), new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.95 })));
+      const coreTube = new THREE.Mesh(
+        new THREE.TubeGeometry(curve, 48, 0.14, 8, false),
+        new THREE.MeshBasicMaterial({ color: 0xfef08a, depthTest: false, transparent: true, opacity: 0.96 })
+      );
+      coreTube.renderOrder = 998;
+      const haloTube = new THREE.Mesh(
+        new THREE.TubeGeometry(curve, 48, 0.28, 8, false),
+        new THREE.MeshBasicMaterial({ color: 0xf59e0b, depthTest: false, transparent: true, opacity: 0.30 })
+      );
+      haloTube.renderOrder = 997;
+      traceGroup.add(haloTube, coreTube);
+      // 3 animated glowing signal orbs along the traced route
+      for (let k = 0; k < 3; k++) {
+        const orb = new THREE.Mesh(
+          new THREE.SphereGeometry(0.26, 10, 10),
+          new THREE.MeshBasicMaterial({ color: 0xffffff, depthTest: false })
+        );
+        orb.renderOrder = 999;
+        orb.userData.traceCurve = curve;
+        orb.userData.traceT = k / 3;
+        traceGroup.add(orb);
+      }
     }
     showToast(`${reg.data.lbl} · ${CAD.floors[reg.lv].code}`, reg.data.spec, 'Topology: ' + chainIds.slice().reverse().join(' → '));
   }
@@ -1848,8 +1891,9 @@ const VECTOR_2D = {"blocks":{"NVR608-64_128-4KS2":[[1.081,9.282,1.081,8.18],[1.3
     const filtered = allDevs
       .filter(r => !q || r.data.id.toLowerCase().includes(q) || r.data.lbl.toLowerCase().includes(q) || r.data.spec.toLowerCase().includes(q))
       .sort((a, b) => (priority[a.data.kind] ?? 20) - (priority[b.data.kind] ?? 20));
+    document.getElementById('dev-count').textContent = q ? `${filtered.length}/${allDevs.length}` : `${allDevs.length}`;
     topoListEl.innerHTML = '';
-    filtered.slice(0, 45).forEach(r => {
+    filtered.forEach(r => {
       const btn = document.createElement('button');
       btn.className = 'trace-btn';
       btn.innerHTML = `<b>${r.data.lbl}</b> <span style="color:var(--accent)">[${CAD.floors[r.lv].code}]</span><span class="t-sub">${r.data.spec}</span>`;
@@ -1866,10 +1910,36 @@ const VECTOR_2D = {"blocks":{"NVR608-64_128-4KS2":[[1.081,9.282,1.081,8.18],[1.3
   document.getElementById('topo-search').addEventListener('input', (e) => renderTopoList(e.target.value));
 
   document.getElementById('drawer-topo').addEventListener('click', (e) => {
+    const rbtn = e.target.closest('[data-route]');
+    if (rbtn) {
+      const rk = rbtn.dataset.route;
+      clearTrace();
+      setActiveFloor(-1, false);
+      document.getElementById('tog-xray').checked = true;
+      ['trays','cctv','lan','tel','pwr','coax'].forEach(k => {
+        document.getElementById('tog-' + k).checked = (k === rk || k === 'trays');
+      });
+      if (explodeZ < 2.5) {
+        explodeZ = 3.0;
+        document.getElementById('explode-slider').value = 3.0;
+        document.getElementById('explode-val').textContent = '3.0 m';
+        floorGroups.forEach((fg, idx) => { fg.position.y = getFloorY(idx); });
+      }
+      applyLayerToggles();
+      const labels = {
+        trays: ['Tuyến Máng cáp (41 đoạn)', 'Xương sống treo trần 5 tầng dẫn toàn bộ cáp ELV.'],
+        lan: ['Tuyến Quang OM3 Riser (100 m)', 'Cấu trúc hình sao: 5 sợi OM3 gom 5 tủ Rack về Core Switch F3.'],
+        pwr: ['Tuyến Nguồn UPS 3×2.5mm² (70 m)', '2× UPS 3kVA + 8 Ắc quy + ATS 16A (F3) cấp nguồn N+1 tới 5 tủ Rack.'],
+        cctv: ['Tuyến Cat6 S/FTP (1.385,5 m)', 'Cáp xoắn đôi Cyan cấp PoE + dữ liệu cho 83 Camera và 14 IP Phone.'],
+        coax: ['Tuyến Đồng trục RG6/U (85,5 m)', 'Chạy dọc 2 giếng thang máy qua bộ chuyển đổi EOC/COE DECA-200.']
+      };
+      showToast(labels[rk][0], labels[rk][1], 'Cô lập Tuyến (LAYISO) · Bấm "Bỏ lọc Trace" để bật lại toàn bộ');
+      return;
+    }
     const btn = e.target.closest('[data-trace]');
     if (!btn) return;
     const tr = btn.dataset.trace;
-    if (tr === 'clear') { clearTrace(); document.getElementById('spec-toast').classList.remove('visible'); }
+    if (tr === 'clear') { clearTrace(); ['trays','cctv','lan','tel','pwr','coax'].forEach(k => document.getElementById('tog-' + k).checked = true); applyLayerToggles(); document.getElementById('spec-toast').classList.remove('visible'); }
     else if (tr === 'cashier') { const c = allDevs.find(d => d.data.kind === 'cam_8mp_dome'); if (c) { setActiveFloor(-1, false); traceDevice(c.data.id); } }
     else if (tr === 'lift') { const c = allDevs.find(d => d.data.kind === 'eoc'); if (c) { setActiveFloor(-1, false); traceDevice(c.data.id); } }
     else if (tr === 'hof') { setActiveFloor(-1, false); traceDevice('TV-F4-MGR'); }
@@ -2026,6 +2096,12 @@ const VECTOR_2D = {"blocks":{"NVR608-64_128-4KS2":[[1.081,9.282,1.081,8.18],[1.3
       for (const lc of liftCabins) lc.mesh.position.copy(to3(lc.x, lc.y, fy));
     }
 
+    for (const ch of traceGroup.children) {
+      if (ch.userData && ch.userData.traceCurve) {
+        ch.userData.traceT = (ch.userData.traceT + dt * 0.35) % 1;
+        ch.userData.traceCurve.getPointAt(ch.userData.traceT, ch.position);
+      }
+    }
     if (beaconMesh.visible) {
       const sc = 1 + 0.22 * Math.sin(now * 0.006);
       beaconMesh.scale.set(sc, sc, 1);
