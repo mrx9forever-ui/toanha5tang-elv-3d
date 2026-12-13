@@ -451,7 +451,11 @@
   .dot-swatch { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
   .dot-dual {
     width: 14px; height: 9px; border-radius: 999px; flex-shrink: 0;
-    background: linear-gradient(90deg, #22c55e 50%, #22d3ee 50%);
+    background: linear-gradient(90deg, #00ff00 50%, #00ffff 50%);
+  }
+  .dot-lan {
+    width: 16px; height: 9px; border-radius: 999px; flex-shrink: 0;
+    background: linear-gradient(90deg, #2563eb 33%, #a855f7 33% 66%, #ffff00 66%);
   }
   .switch {
     position: relative; width: 32px; height: 18px;
@@ -684,32 +688,32 @@
 
         <div class="sec-title">Tầng 3 · Cô lập Phân hệ (Chuẩn màu Legend)</div>
         <label class="toggle-row">
-          <span class="toggle-left"><span class="dot-swatch" style="background:#cbd5e1"></span>Máng cáp (Cable Tray · Trắng)</span>
+          <span class="toggle-left"><span class="dot-swatch" style="background:#ffffff"></span>Máng cáp (try cable · Trắng)</span>
           <input type="checkbox" class="chk-hidden" id="tog-trays" checked>
           <span class="switch"></span>
         </label>
         <label class="toggle-row">
-          <span class="toggle-left"><span class="dot-dual"></span>Camera (Xanh lá) & Cat6 (Cyan)</span>
+          <span class="toggle-left"><span class="dot-dual"></span>Camera/NVR (Xanh lá) & Cat6 (Cyan)</span>
           <input type="checkbox" class="chk-hidden" id="tog-cctv" checked>
           <span class="switch"></span>
         </label>
         <label class="toggle-row">
-          <span class="toggle-left"><span class="dot-swatch" style="background:#facc15"></span>Mạng LAN & Quang OM3 (Vàng)</span>
+          <span class="toggle-left"><span class="dot-lan"></span>Rack (Dương), Switch (Tím) & OM3 (Vàng)</span>
           <input type="checkbox" class="chk-hidden" id="tog-lan" checked>
           <span class="switch"></span>
         </label>
         <label class="toggle-row">
-          <span class="toggle-left"><span class="dot-swatch" style="background:#d946ef"></span>IP-PBX & 14 Phone (Tím)</span>
+          <span class="toggle-left"><span class="dot-swatch" style="background:#ff00ff"></span>IP-PBX & 14 IP Phone (Hồng tím)</span>
           <input type="checkbox" class="chk-hidden" id="tog-tel" checked>
           <span class="switch"></span>
         </label>
         <label class="toggle-row">
-          <span class="toggle-left"><span class="dot-swatch" style="background:#f97316"></span>Nguồn UPS N+1 & Ắc quy (Cam)</span>
+          <span class="toggle-left"><span class="dot-swatch" style="background:#ff8c00"></span>UPS, ATS & Cáp nguồn (Cam)</span>
           <input type="checkbox" class="chk-hidden" id="tog-pwr" checked>
           <span class="switch"></span>
         </label>
         <label class="toggle-row">
-          <span class="toggle-left"><span class="dot-swatch" style="background:#9ca3af"></span>Coax RG6/U Thang máy (Xám)</span>
+          <span class="toggle-left"><span class="dot-swatch" style="background:#8b8d42"></span>Coax RG6/U (Ô-liu) & EOC (Trắng)</span>
           <input type="checkbox" class="chk-hidden" id="tog-coax" checked>
           <span class="switch"></span>
         </label>
@@ -736,7 +740,7 @@
         </button>
         <button class="trace-btn" data-trace="lift">
           🛗 Camera Thang máy (EOC qua Coax)
-          <span class="t-sub">Thang máy 1800kg → Coax Xám + DECA-200 → Rack GF → NVR F3</span>
+          <span class="t-sub">Thang máy 1800kg → Coax Ô-liu + EOC Trắng → Rack GF → NVR F3</span>
         </button>
         <button class="trace-btn" data-trace="hof">
           📺 Màn hình Quản lý F4 (HDMI-over-Fiber)
@@ -1124,7 +1128,7 @@ const VECTOR_2D = {"blocks":{"NVR608-64_128-4KS2":[[1.081,9.282,1.081,8.18],[1.3
       disp.position.z = 0.035; g.add(frame, disp); g.rotation.y = -dev.rot;
     } else {
       mountY = k === 'hof' ? 1.4 : 2.8;
-      g.add(new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.12, 0.22), matRack), new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.04, 0.24), new THREE.MeshBasicMaterial({ color: 0x9ca3af })));
+      g.add(new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.12, 0.22), matRack), new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.04, 0.24), new THREE.MeshBasicMaterial({ color: k === 'hof' ? 0xef4444 : 0xffffff })));
     }
 
     g.position.copy(to3(dev.x, dev.y, mountY));
@@ -1201,13 +1205,13 @@ const VECTOR_2D = {"blocks":{"NVR608-64_128-4KS2":[[1.081,9.282,1.081,8.18],[1.3
     const pwrMesh = makeLineSegments(f.power, trayZ - 0.04, 0xf97316, 0.96);
     if (pwrMesh) { fg.add(pwrMesh); subsystemGroups.pwr.push(pwrMesh); }
 
-    const coaxMesh = makeLineSegments(f.coax, trayZ + 0.02, 0x9ca3af, 0.96);
+    const coaxMesh = makeLineSegments(f.coax, trayZ + 0.02, 0x8b8d42, 0.96);
     if (coaxMesh) { fg.add(coaxMesh); subsystemGroups.coax.push(coaxMesh); }
 
     for (const dev of f.devices) {
       const dm = createDeviceMesh(dev, f.lv, f.h);
       fg.add(dm);
-      const dropCol = dev.kind === 'eoc' ? 0x9ca3af : (dev.sys === 'CCTV' ? 0x22d3ee : (dev.sys === 'TEL' ? 0xd946ef : (dev.sys === 'PWR' ? 0xf97316 : 0xfacc15)));
+      const dropCol = dev.kind === 'eoc' ? 0x8b8d42 : (dev.kind === 'hof' ? 0xef4444 : (dev.sys === 'CCTV' ? 0x22d3ee : (dev.sys === 'TEL' ? 0xd946ef : (dev.sys === 'PWR' ? 0xf97316 : 0xfacc15))));
       const dropLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints([to3(dev.x, dev.y, trayZ), to3(dev.x, dev.y, dm.userData.mountY)]), new THREE.LineBasicMaterial({ color: dropCol, transparent: true, opacity: 0.6 }));
       fg.add(dropLine);
       const sysKey = dev.kind === 'eoc' ? 'coax' : (dev.sys === 'CCTV' ? 'cctv' : (dev.sys === 'TEL' ? 'tel' : (dev.sys === 'PWR' ? 'pwr' : 'lan')));
@@ -1286,8 +1290,8 @@ const VECTOR_2D = {"blocks":{"NVR608-64_128-4KS2":[[1.081,9.282,1.081,8.18],[1.3
       const l1 = new THREE.CatmullRomCurve3([to3(CAD.meta.mainLift.x, CAD.meta.mainLift.y, yBot), to3(CAD.meta.mainLift.x, CAD.meta.mainLift.y, yTop)]);
       const l2 = new THREE.CatmullRomCurve3([to3(CAD.meta.svcLift.x, CAD.meta.svcLift.y, yBot), to3(CAD.meta.svcLift.x, CAD.meta.svcLift.y, yTop)]);
       riserGroup.add(
-        new THREE.Mesh(new THREE.TubeGeometry(l1, 8, 0.045, 6, false), new THREE.MeshBasicMaterial({ color: 0x9ca3af })),
-        new THREE.Mesh(new THREE.TubeGeometry(l2, 8, 0.045, 6, false), new THREE.MeshBasicMaterial({ color: 0x9ca3af }))
+        new THREE.Mesh(new THREE.TubeGeometry(l1, 8, 0.045, 6, false), new THREE.MeshBasicMaterial({ color: 0x8b8d42 })),
+        new THREE.Mesh(new THREE.TubeGeometry(l2, 8, 0.045, 6, false), new THREE.MeshBasicMaterial({ color: 0x8b8d42 }))
       );
     }
 
@@ -1726,6 +1730,7 @@ const VECTOR_2D = {"blocks":{"NVR608-64_128-4KS2":[[1.081,9.282,1.081,8.18],[1.3
     document.querySelectorAll('#floor-pills .f-pill').forEach(b => b.classList.toggle('active', parseInt(b.dataset.fl, 10) === fl));
     floorGroups.forEach((fg, idx) => { fg.visible = (fl === -1 || fl === idx); });
     riserGroup.visible = (fl === -1);
+    if (fl !== -1) clearTrace();
     if (sync2D && fl !== -1) set2DSheet(String(fl + 1), false);
     focusFloorCamera(fl);
     if (fl !== -1) {
